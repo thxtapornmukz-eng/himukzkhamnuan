@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คำนวณต้นทุนวัตถุดิบ</title>
+<style>
+:root{--bg:#fff8f4;--card:#fff;--ink:#382b2b;--muted:#8b7772;--pink:#e98d9e;--pink2:#fff0f2;--line:#f0dedb;--green:#477d63}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+.wrap{max-width:1050px;margin:28px auto;padding:0 16px 40px}.hero{padding:24px;border-radius:22px;background:linear-gradient(135deg,#ffe9ed,#fff3e8);margin-bottom:18px}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.sub{color:#795f5d;margin:0}.grid{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 5px 18px #6b3d3510}
+h2{font-size:19px;margin:0 0 14px}.hint{font-size:12px;color:var(--muted);margin:-7px 0 12px}
+.row{display:grid;grid-template-columns:minmax(100px,1.5fr) minmax(65px,.65fr) minmax(75px,.8fr) minmax(80px,.8fr) minmax(75px,.8fr) 34px;gap:7px;align-items:center;margin:8px 0}
+.row.pack{grid-template-columns:minmax(90px,1.2fr) 60px 75px 60px 75px 34px}
+input{width:100%;min-width:0;padding:10px 9px;border:1px solid var(--line);border-radius:10px;background:#fffdfc;color:var(--ink);font:inherit;font-size:14px}
+input:focus{outline:2px solid #f4b7c2;border-color:var(--pink)}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+.fieldhead{display:grid;grid-template-columns:minmax(100px,1.5fr) minmax(65px,.65fr) minmax(75px,.8fr) minmax(80px,.8fr) minmax(75px,.8fr) 34px;gap:7px;font-size:11px;color:var(--muted)}
+.packhead{display:grid;grid-template-columns:minmax(90px,1.2fr) 60px 75px 60px 75px 34px;gap:7px;font-size:11px;color:var(--muted)}
+button{border:0;border-radius:11px;padding:10px 13px;font:inherit;font-weight:650;cursor:pointer}
+.add{background:var(--pink2);color:#a84d62;margin-top:8px}.del{background:#fff0f0;color:#c45b65;padding:7px 0}
+.summary{background:#fff;border:1px solid var(--line);border-radius:18px;padding:15px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.metric{background:#fff7f7;border:1px solid #f6e5e5;border-radius:11px;padding:9px 11px;min-height:68px}.metric small{display:block;color:var(--muted);font-size:11px;line-height:1.35}.metric strong{font-size:17px;display:block;margin-top:3px;line-height:1.25;overflow-wrap:anywhere}
+.total{color:var(--green)}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.secondary{background:#f4eeeb;color:#66534f}.primary{background:var(--pink);color:white}
+.yieldbox{max-width:220px;margin:14px 0}.yieldbox input{font-size:18px;font-weight:700}
+.ingredient-block{border-bottom:1px solid var(--line);padding:5px 0 2px}.ingredient-block:last-child{border-bottom:0}
+.ingredient-head{margin-bottom:4px}
+.nutri-tabs{display:grid;gap:12px}.nutri-panel{border:1px solid var(--line);border-radius:13px;padding:12px;background:#fffdfc}.nutri-panel h3{font-size:14px;margin:0 0 9px;color:#795f5d}
+.nutrition-edit{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:720px){.nutrition-edit{grid-template-columns:repeat(2,minmax(0,1fr))!important}.nutri-panel{padding:9px}}
+.note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.tool-field{background:#fff9f8;border:1px solid var(--line);border-radius:12px;padding:10px}
+.tool-field label{margin-bottom:5px}.tool-field input,.tool-field select{width:100%}
+.mini-btn{background:#f7edf0;color:#9b5262;padding:7px 9px;font-size:12px}
+.db-list{display:grid;gap:7px;margin-top:10px}.db-item{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px}
+.db-actions{display:flex;gap:5px;flex-wrap:wrap}.suggested{font-weight:750;color:var(--green)}.yieldfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.yieldfields{grid-template-columns:1fr;gap:0}}
+@media(max-width:720px){.grid{display:flex;flex-direction:column}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.metric{padding:8px 9px;min-height:62px}.metric strong{font-size:16px}.row.pack,.packhead{grid-template-columns:minmax(75px,1.2fr) 48px 65px 48px 65px 28px;gap:4px}.row{gap:4px}.card{padding:14px}.row input{padding:8px 5px;font-size:11px}.fieldhead{font-size:9px;gap:4px}.nutrition-edit{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:390px){.row.pack,.packhead{grid-template-columns:minmax(68px,1fr) 42px 57px 42px 57px 25px}.packhead{font-size:9px}.row.ingredient,.ingredient-head{grid-template-columns:minmax(72px,1.2fr) 48px minmax(52px,.8fr) 58px 58px 25px;gap:3px}.ingredient-head{font-size:8px}.row.ingredient input{padding:7px 3px;font-size:10px}}
+
+.cost-summary-grid,.nutrition-summary-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.cost-summary-grid .metric,.nutrition-summary-grid .metric{border-radius:17px;padding:15px 17px;min-height:92px}
+.cost-summary-grid .metric small,.nutrition-summary-grid .metric small{font-size:13px}
+.cost-summary-grid .metric strong,.nutrition-summary-grid .metric strong{font-size:23px;margin-top:5px}
+@media(max-width:760px){.cost-summary-grid,.nutrition-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.section-picker{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.section-pick{width:40px;height:40px;padding:0;border-radius:12px;background:#fff0f2;color:#a97880;border:1px solid #f0dfe1;font-weight:700;font-size:16px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.section-pick.active{background:#56383b;color:#fff;border-color:#56383b}
+.selectable-section{display:none}
+.selectable-section.visible{display:block}
+@media print{.section-picker{display:none}.selectable-section{display:block!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero"><h1>🍓 เครื่องคำนวณต้นทุนวัตถุดิบ</h1><p class="sub">กรอกข้อมูลเรียงจากด้านบนลงด้านล่าง ระบบคำนวณให้ทันทีและบันทึกข้อมูลไว้ในอุปกรณ์นี้อัตโนมัติ</p>
+  <div class="controls"><button class="primary" onclick="saveData(true)">บันทึกข้อมูล</button><button class="secondary" onclick="loadData()">เรียกข้อมูลที่บันทึก</button><span id="saveStatus" class="note" style="align-self:center;margin:0">พร้อมใช้งาน</span></div></header>
+<nav class="section-picker" aria-label="เลือกหัวข้อที่ต้องการแสดง">
+  <button type="button" class="section-pick" data-pick="1" aria-pressed="false">1</button>
+  <button type="button" class="section-pick" data-pick="2" aria-pressed="false">2</button>
+  <button type="button" class="section-pick" data-pick="3" aria-pressed="false">3</button>
+  <button type="button" class="section-pick" data-pick="4" aria-pressed="false">4</button>
+  <button type="button" class="section-pick" data-pick="5" aria-pressed="false">5</button>
+  <button type="button" class="section-pick" data-pick="6" aria-pressed="false">6</button>
+  <button type="button" class="section-pick" data-pick="7" aria-pressed="false">7</button>
+</nav>
+  <main class="grid">
+    <section class="card selectable-section" data-section="1">
+      <h2>1. วัตถุดิบ</h2>
+      <p class="hint">กรอกจำนวนและราคาต่อหน่วย เมื่อเพิ่ม/ลดจำนวน ระบบจะปรับต้นทุนและโภชนาการให้อัตโนมัติ</p>
+      <div class="fieldhead ingredient-head"><span>วัตถุดิบ</span><span>จำนวน</span><span>หน่วย</span><span>ราคา/หน่วย ฿</span><span>ต้นทุนรวม ฿</span><span></span></div>
+      <p class="hint">กรอกโภชนาการ “ต่อ 1 หน่วย” ของวัตถุดิบนั้น ระบบจะคูณตามจำนวนที่ใช้ให้อัตโนมัติ</p>
+      <div id="ingredients"></div>
+      <button class="add" onclick="addIngredient()">＋ เพิ่มวัตถุดิบ</button>
+      <details style="margin-top:12px">
+        <summary style="cursor:pointer;color:#9b5262;font-weight:700">📚 คลังวัตถุดิบ (ตัวช่วยเติมข้อมูล ไม่บังคับใช้)</summary>
+        <p class="note">บันทึกชื่อ หน่วย ราคา/หน่วย และโภชนาการไว้เลือกใช้ครั้งต่อไปได้ โดยช่องกรอกวัตถุดิบด้านบนยังใช้แบบเดิมทุกประการ</p>
+        <div class="tools-grid">
+          <div class="tool-field"><label for="dbName">ชื่อวัตถุดิบในคลัง</label><input id="dbName" placeholder="เช่น วิปครีม"></div>
+          <div class="tool-field"><label for="dbUnit">หน่วย</label><input id="dbUnit" placeholder="เช่น ถุง / กล่อง / กรัม"></div>
+          <div class="tool-field"><label for="dbPrice">ราคาต่อหน่วย (บาท)</label><input id="dbPrice" type="number" min="0" step="0.01" placeholder="0"></div>
+          <div class="tool-field"><label for="dbNutritionSource">คัดลอกโภชนาการจากแถววัตถุดิบ</label><select id="dbNutritionSource"><option value="0">แถวแรก</option></select></div>
+        </div>
+        <div class="controls"><button class="primary" onclick="saveIngredientToDB()">บันทึกวัตถุดิบนี้เข้าคลัง</button></div>
+        <div id="dbList" class="db-list"></div>
+      </details>
+    </section>
+    <section class="card selectable-section" data-section="2">
+      <h2>2. บรรจุภัณฑ์</h2>
+      <p class="hint">จำนวนซื้อ + ราคาซื้อ + จำนวนที่ใช้จริง ระบบคิดเฉพาะต้นทุนส่วนที่ใช้</p>
+      <div class="packhead"><span>รายการ</span><span>ซื้อ</span><span>ราคา ฿</span><span>ใช้</span><span>ต้นทุนใช้ ฿</span><span></span></div>
+      <div id="packages"></div>
+      <button class="add" onclick="addPackage()">＋ เพิ่มบรรจุภัณฑ์</button>
+      <p class="note">ติ๊ก “นับเป็นชิ้นงาน” เฉพาะถุง/แก้ว/กล่องที่ใช้บรรจุสินค้า เพื่อรวมจำนวนผลิต ไม่ต้องติ๊กฝาหรือช้อน</p>
+    </section>
+    <section class="card selectable-section" data-section="3">
+      <h2>3. ตัวช่วยแปลงหน่วย</h2>
+      <p class="hint">แปลงหน่วยน้ำหนักหรือปริมาตรที่เป็นชนิดเดียวกันได้ โดยไม่แก้ข้อมูลวัตถุดิบให้อัตโนมัติ</p>
+      <div class="tools-grid">
+        <div class="tool-field"><label for="convertValue">จำนวน</label><input id="convertValue" type="number" min="0" step="any" value="1" oninput="convertUnits()"></div>
+        <div class="tool-field"><label for="convertFrom">จากหน่วย</label><select id="convertFrom" onchange="convertUnits()"><option value="kg">กิโลกรัม (kg)</option><option value="g" selected>กรัม (g)</option><option value="l">ลิตร (L)</option><option value="ml">มิลลิลิตร (ml)</option><option value="tbsp">ช้อนโต๊ะ</option><option value="tsp">ช้อนชา</option></select></div>
+        <div class="tool-field"><label for="convertTo">เป็นหน่วย</label><select id="convertTo" onchange="convertUnits()"><option value="kg">กิโลกรัม (kg)</option><option value="g">กรัม (g)</option><option value="l">ลิตร (L)</option><option value="ml" selected>มิลลิลิตร (ml)</option><option value="tbsp">ช้อนโต๊ะ</option><option value="tsp">ช้อนชา</option></select></div>
+        <div class="tool-field"><label>ผลลัพธ์</label><strong id="convertResult" class="suggested">—</strong></div>
+      </div>
+      <p class="note">หมายเหตุ: 1 ช้อนโต๊ะ = 15 ml และ 1 ช้อนชา = 5 ml ตามมาตรฐานทั่วไป การแปลงกรัมเป็นมิลลิลิตรทำไม่ได้ตรง ๆ หากไม่ทราบความหนาแน่นของวัตถุดิบ</p>
+    </section>
+    <section class="card selectable-section" data-section="4">
+      <h2>4. ค่าใช้จ่ายอื่น ๆ</h2>
+      <p class="hint">ใส่ค่าใช้จ่ายที่เกิดกับการผลิตครั้งนี้ เพื่อไม่ให้กำไรดูสวยเกินจริง</p>
+      <div class="tools-grid">
+        <div class="tool-field"><label for="overheadElectric">ค่าไฟ (บาท)</label><input id="overheadElectric" type="number" min="0" step="0.01" value="0" oninput="calculate();queueSave()"></div>
+        <div class="tool-field"><label for="overheadWater">ค่าน้ำ (บาท)</label><input id="overheadWater" type="number" min="0" step="0.01" value="0" oninput="calculate();queueSave()"></div>
+        <div class="tool-field"><label for="overheadTravel">ค่าเดินทาง (บาท)</label><input id="overheadTravel" type="number" min="0" step="0.01" value="0" oninput="calculate();queueSave()"></div>
+        <div class="tool-field"><label for="overheadLabor">ค่าแรง (บาท)</label><input id="overheadLabor" type="number" min="0" step="0.01" value="0" oninput="calculate();queueSave()"></div>
+        <div class="tool-field"><label for="overheadOther">ค่าใช้จ่ายอื่น / เผื่อเสียหาย (บาท)</label><input id="overheadOther" type="number" min="0" step="0.01" value="0" oninput="calculate();queueSave()"></div>
+      </div>
+    </section>
+    <section class="card selectable-section" data-section="5">
+      <h2>5. ราคาขายและจำนวนผลิต</h2>
+      <p class="hint">ใส่ราคาขายต่อชิ้น ระบบจะคำนวณรายรับและกำไรให้ทันที</p>
+      <div class="yieldfields">
+        <div class="yieldbox"><label for="sellPrice">ราคาขายต่อชิ้น (บาท)</label><input id="sellPrice" type="number" min="0" step="0.01" value="20" oninput="calculate();queueSave()"></div>
+        <div class="yieldbox"><label for="yield">จำนวนผลิต (ชิ้น)</label><input id="yield" type="number" min="0" step="1" value="74" oninput="calculate();queueSave()"></div>
+      </div>
+      <div class="tools-grid">
+        <div class="tool-field"><label for="targetMargin">กำไรเป้าหมาย (%)</label><input id="targetMargin" type="number" min="0" max="95" step="1" value="40" oninput="calculate();queueSave()"></div>
+        <div class="tool-field"><label>ราคาขายแนะนำต่อชิ้น</label><strong id="suggestedPrice" class="suggested">฿0.00</strong><small id="suggestedNote" class="note">คำนวณจากต้นทุนจริงและกำไรเป้าหมาย</small></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)"><input id="autoYield" type="checkbox" style="width:auto" onchange="calculate();queueSave()"> คำนวณจำนวนผลิตจากบรรจุภัณฑ์ที่นับเป็นชิ้นงานอัตโนมัติ</label>
+      <div class="yieldbox" style="max-width:320px"><label for="batchWeight">น้ำหนักผลิตภัณฑ์สำเร็จรวม (กรัม) ใช้คำนวณต่อ 100 กรัม</label><input id="batchWeight" type="number" min="0" step="0.1" placeholder="เช่น 2500" oninput="calculate();queueSave()"></div>
+    </section>
+    <section class="summary selectable-section" data-section="6">
+      <h2>6. สรุปต้นทุน</h2>
+      <div class="metrics cost-summary-grid">
+        <div class="metric"><small>ต้นทุนวัตถุดิบ</small><strong id="ingredientTotal">฿0.00</strong></div>
+        <div class="metric"><small>ต้นทุนบรรจุภัณฑ์ที่ใช้</small><strong id="packageTotal">฿0.00</strong></div>
+        <div class="metric"><small>ต้นทุนรวมทั้งหมด</small><strong class="total" id="grandTotal">฿0.00</strong></div>
+        <div class="metric"><small>ต้นทุนเฉลี่ยต่อชิ้น</small><strong id="perPiece">฿0.00</strong></div>
+        <div class="metric"><small>ราคาขายต่อชิ้น</small><strong id="sellingPrice">฿0.00</strong></div>
+        <div class="metric"><small>รายรับรวม (ขายหมด)</small><strong id="revenue">฿0.00</strong></div>
+        <div class="metric"><small>กำไรรวม (ขายหมด)</small><strong class="total" id="profit">฿0.00</strong></div>
+        <div class="metric"><small>กำไรต่อชิ้น</small><strong id="profitPerPiece">฿0.00</strong></div>
+      </div>
+
+      </section>
+    <section class="summary selectable-section" data-section="7">
+      <h2>7. โภชนาการรวมทั้งสูตร</h2>
+      <div class="metrics nutrition-summary-grid">
+        <div class="metric"><small>พลังงานรวม (kcal)</small><strong id="nutEnergy">0</strong><small id="nutEnergyPiece">0 kcal / ชิ้น</small></div>
+        <div class="metric"><small>ไขมันรวม (g)</small><strong id="nutFat">0</strong><small id="nutFatPiece">0 g / ชิ้น</small></div>
+        <div class="metric"><small>น้ำตาลรวม (g)</small><strong id="nutSugar">0</strong><small id="nutSugarPiece">0 g / ชิ้น</small></div>
+        <div class="metric"><small>คาร์โบไฮเดรตรวม (g)</small><strong id="nutCarb">0</strong><small id="nutCarbPiece">0 g / ชิ้น</small></div>
+        <div class="metric"><small>โปรตีนรวม (g)</small><strong id="nutProtein">0</strong><small id="nutProteinPiece">0 g / ชิ้น</small></div>
+        <div class="metric"><small>แคลเซียมรวม (mg)</small><strong id="nutCalcium">0</strong><small id="nutCalciumPiece">0 mg / ชิ้น</small></div>
+        <div class="metric"><small>ฟอสฟอรัสรวม (mg)</small><strong id="nutPhosphorus">0</strong><small id="nutPhosphorusPiece">0 mg / ชิ้น</small></div>
+        <div class="metric"><small>วิตามินรวม (ตามหน่วยฉลาก)</small><strong id="nutVitamins">0</strong><small id="nutVitaminsPiece">0 / ชิ้น</small></div>
+      </div>
+      <p class="note">โภชนาการเป็นค่าประมาณจากตัวเลขที่กรอกเอง ควรอ้างอิงฉลากโภชนาการของวัตถุดิบแต่ละยี่ห้อ และกรอกตามปริมาณที่ใช้จริงในสูตร</p>
+      <div class="note" id="breakdown">คำนวณจากรายการด้านบน</div>
+      <div class="controls">
+        <button class="primary" onclick="window.print()">พิมพ์ / บันทึก PDF</button>
+        <button class="secondary" onclick="resetExample()">คืนค่าตัวอย่าง</button>
+        <button class="secondary" onclick="clearAll()">ล้างข้อมูล</button>
+      </div>
+
+    </section>
+  </main>
+</div>
+<script>
+const money=n=>'฿'+(Number(n)||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ingredientDefaults=[
+ ['วิปครีม',1,'ถุง',125,...Array(24).fill(0)],
+ ['นมสด',3,'กล่อง',14,...Array(24).fill(0)],
+ ['น้ำ + นมข้น',1,'สูตร',10,...Array(24).fill(0)],
+ ['น้ำแข็ง',1,'ชุด',10,...Array(24).fill(0)],
+ ['จิปาถะ / แต่งเติม',1,'ชุด',100,...Array(24).fill(0)]
+];
+const packageDefaults=[
+ {name:'ถุง',buy:50,price:25,use:50,count:true},
+ {name:'แก้ว',buy:24,price:10,use:24,count:true},
+ {name:'ฝา',buy:24,price:10,use:24,count:false},
+ {name:'ช้อน',buy:24,price:2,use:24,count:false}
+];
+const nutrientFields=[
+ ['พลังงาน (kcal)','kcal'],['ไขมันทั้งหมด (g)','g'],['ไขมันอิ่มตัว (g)','g'],['ไขมันทรานส์ (g)','g'],
+ ['คอเลสเตอรอล (mg)','mg'],['คาร์โบไฮเดรต (g)','g'],['น้ำตาลทั้งหมด (g)','g'],['ใยอาหาร (g)','g'],
+ ['โปรตีน (g)','g'],['โซเดียม (mg)','mg'],['แคลเซียม (mg)','mg'],['ฟอสฟอรัส (mg)','mg'],
+ ['โพแทสเซียม (mg)','mg'],['ธาตุเหล็ก (mg)','mg'],['วิตามิน A (µg RAE)','µg'],['วิตามิน B1 (mg)','mg'],
+ ['วิตามิน B2 (mg)','mg'],['วิตามิน B6 (mg)','mg'],['วิตามิน B12 (µg)','µg'],['วิตามิน C (mg)','mg'],
+ ['วิตามิน D (µg)','µg'],['วิตามิน E (mg)','mg'],['วิตามิน K (µg)','µg'],['โฟเลต (µg)','µg']
+];
+const nutrientKeys=['energy','fat','satFat','transFat','cholesterol','carb','sugar','fiber','protein','sodium','calcium','phosphorus','potassium','iron','vitA','b1','b2','b6','b12','vitC','vitD','vitE','vitK','folate'];
+const nutrientRdi={
+ energy:2000,fat:65,satFat:20,cholesterol:300,carb:300,sugar:65,fiber:25,protein:50,
+ sodium:2000,calcium:800,phosphorus:1000,potassium:3500,iron:15,vitA:800,b1:1.5,b2:1.7,b6:2,b12:2,vitC:60,vitD:5,vitE:10,vitK:80,folate:200
+};
+const nutrientUnits=['kcal','g','g','g','mg','g','g','g','g','mg','mg','mg','mg','mg','µg','mg','mg','mg','µg','mg','µg','mg','µg','µg'];
+const nutrientNames=['พลังงาน','ไขมันทั้งหมด','ไขมันอิ่มตัว','ไขมันทรานส์','คอเลสเตอรอล','คาร์โบไฮเดรต','น้ำตาลทั้งหมด','ใยอาหาร','โปรตีน','โซเดียม','แคลเซียม','ฟอสฟอรัส','โพแทสเซียม','ธาตุเหล็ก','วิตามิน A','วิตามิน B1','วิตามิน B2','วิตามิน B6','วิตามิน B12','วิตามิน C','วิตามิน D','วิตามิน E','วิตามิน K','โฟเลต'];
+const nutrientGroups={
+ main:[0,1,2,3,4,5,6,7,8,9],
+ micro:[10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+};
+function normalizeIngredient(v){
+ // Convert previous version's fields: kcal, fat, sugar, carb, protein, calcium, phosphorus, vitamin.
+ if(typeof v[1]==='string'){
+  const old=[...(v.slice(3))];
+  const mapped=Array(24).fill(0);
+  mapped[0]=Number(old[0])||0;mapped[1]=Number(old[1])||0;mapped[6]=Number(old[2])||0;
+  mapped[5]=Number(old[3])||0;mapped[8]=Number(old[4])||0;mapped[10]=Number(old[5])||0;
+  mapped[11]=Number(old[6])||0;
+  return [v[0],1,'สูตร',Number(v[2])||0,...mapped];
+ }
+ if(v.length<=12){
+  const mapped=Array(24).fill(0);
+  const indices=[0,1,6,5,8,10,11,12];
+  for(let i=0;i<Math.min(8,v.length-4);i++)mapped[indices[i]]=Number(v[4+i])||0;
+  return [v[0],v[1]??1,v[2]??'หน่วย',v[3]??0,...mapped];
+ }
+ return v;
+}
+function addIngredient(v=['',1,'หน่วย',0,...Array(24).fill(0)]){
+ v=normalizeIngredient(v);
+ const d=document.createElement('div');d.className='ingredient-block';
+ d.innerHTML=`<div class="row ingredient">
+ <input aria-label="ชื่อวัตถุดิบ" placeholder="ชื่อวัตถุดิบ" value="${v[0]??''}">
+ <input aria-label="จำนวนที่ใช้" type="number" min="0" step="0.01" value="${v[1]??1}">
+ <input aria-label="หน่วย" placeholder="เช่น กรัม/กล่อง/ถุง" value="${v[2]??'หน่วย'}">
+ <input aria-label="ราคาต่อหน่วย" type="number" min="0" step="0.01" value="${v[3]??0}">
+ <div class="ingredient-cost" style="font-size:12px;text-align:center;font-weight:700">฿0.00</div>
+ <button class="del" onclick="this.closest('.ingredient-block').remove();calculate();queueSave();refreshDBSourceOptions()">×</button></div>
+ <div class="nutrition-edit" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px">
+ ${nutrientFields.map((field,i)=>`<label style="font-size:10px">${field[0]} / หน่วย<input class="nutri" aria-label="${field[0]} ต่อหน่วย" type="number" min="0" step="0.1" value="${v[4+i]??0}" oninput="calculate();queueSave()"></label>`).join('')}
+ </div>`;
+ d.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{calculate();queueSave();refreshDBSourceOptions()}));
+ document.getElementById('ingredients').append(d);calculate();queueSave();refreshDBSourceOptions();
+}
+function addPackage(v={name:'',buy:1,price:0,use:1,count:false}){
+ const d=document.createElement('div');d.className='row pack';
+ d.innerHTML=`<input aria-label="ชื่อบรรจุภัณฑ์" placeholder="เช่น กล่อง" value="${v.name}"><input aria-label="จำนวนซื้อ" type="number" min="0" step="1" value="${v.buy}"><input aria-label="ราคาซื้อ" type="number" min="0" step="0.01" value="${v.price}"><input aria-label="จำนวนที่ใช้" type="number" min="0" step="1" value="${v.use}"><div class="cost" style="font-size:12px;text-align:center">฿0.00</div><button class="del" onclick="this.parentElement.remove();calculate()">×</button><label style="grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--ink);font-size:12px"><input class="count" type="checkbox" style="width:auto" ${v.count?'checked':''}> นับเป็นชิ้นงาน</label>`;
+ d.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{calculate();queueSave()}));document.getElementById('packages').append(d);calculate();queueSave();
+}
+function calculate(){
+ let ingredientCost=0,packageCost=0,overhead=0;
+ const nutrients=Array(24).fill(0);
+ document.querySelectorAll('.ingredient').forEach(r=>{
+  const qty=Math.max(0,Number(r.children[1].value)||0);
+  const unitPrice=Math.max(0,Number(r.children[3].value)||0);
+  const cost=qty*unitPrice;ingredientCost+=cost;
+  r.querySelector('.ingredient-cost').textContent=money(cost);
+  r.querySelectorAll('.nutri').forEach((input,i)=>nutrients[i]+=Math.max(0,Number(input.value)||0)*qty);
+ });
+ document.querySelectorAll('.pack').forEach(r=>{
+  const buy=Math.max(0,Number(r.children[1].value)||0);
+  const price=Math.max(0,Number(r.children[2].value)||0);
+  const use=Math.max(0,Number(r.children[3].value)||0);
+  const cost=buy>0?(price/buy)*use:0;packageCost+=cost;
+  r.querySelector('.cost').textContent=money(cost);
+ });
+ ['overheadElectric','overheadWater','overheadTravel','overheadLabor','overheadOther'].forEach(id=>{
+  overhead+=Math.max(0,Number(document.getElementById(id)?.value)||0);
+ });
+ const auto=document.getElementById('autoYield').checked;
+ const autoCount=[...document.querySelectorAll('.pack')].filter(r=>r.querySelector('.count').checked)
+  .reduce((sum,r)=>sum+Math.max(0,Number(r.children[3].value)||0),0);
+ const yieldInput=document.getElementById('yield');
+ const y=auto?autoCount:Math.max(0,Number(yieldInput.value)||0);
+ if(auto)yieldInput.value=autoCount;
+ const price=Math.max(0,Number(document.getElementById('sellPrice').value)||0);
+ const grand=ingredientCost+packageCost+overhead;
+ const perPiece=y>0?grand/y:0;
+ const revenue=price*y,profit=revenue-grand,profitPerPiece=y>0?profit/y:0;
+ const margin=Math.min(95,Math.max(0,Number(document.getElementById('targetMargin').value)||0));
+ const suggested=y>0?perPiece/(1-margin/100):0;
+ document.getElementById('suggestedPrice').textContent=y>0?money(suggested):'ระบุจำนวนผลิตก่อน';
+ document.getElementById('suggestedNote').textContent=y>0?`ปัดราคาใช้งานจริงได้ตามต้องการ • เป้ากำไร ${margin}%`:'ราคาขายแนะนำจะคำนวณเมื่อมีจำนวนผลิต';
+
+ const fmtCompact=n=>Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+ const compactNutrients=[
+  ['nutEnergy',0,'kcal'],['nutFat',1,'g'],['nutSugar',6,'g'],['nutCarb',5,'g'],
+  ['nutProtein',8,'g'],['nutCalcium',10,'mg'],['nutPhosphorus',11,'mg']
+ ];
+ compactNutrients.forEach(([id,index,unit])=>{
+  document.getElementById(id).textContent=fmtCompact(nutrients[index]);
+  document.getElementById(id+'Piece').textContent=fmtCompact(y>0?nutrients[index]/y:0)+' '+unit+' / ชิ้น';
+ });
+ const vitaminTotal=nutrients.slice(14,24).reduce((sum,value)=>sum+value,0);
+ document.getElementById('nutVitamins').textContent=fmtCompact(vitaminTotal);
+ document.getElementById('nutVitaminsPiece').textContent=fmtCompact(y>0?vitaminTotal/y:0)+' / ชิ้น';
+ document.getElementById('ingredientTotal').textContent=money(ingredientCost);
+ document.getElementById('packageTotal').textContent=money(packageCost);
+ document.getElementById('grandTotal').textContent=money(grand);
+ document.getElementById('perPiece').textContent=y>0?money(perPiece):'—';
+ document.getElementById('sellingPrice').textContent=money(price);
+ document.getElementById('revenue').textContent=money(revenue);
+ document.getElementById('profit').textContent=money(profit);
+ document.getElementById('profitPerPiece').textContent=y>0?money(profitPerPiece):'—';
+ document.getElementById('breakdown').textContent=`วัตถุดิบ ${money(ingredientCost)} + บรรจุภัณฑ์ ${money(packageCost)} + ค่าใช้จ่ายอื่น ${money(overhead)} = ต้นทุนรวม ${money(grand)} | รายรับ ${money(price)} × ${y.toLocaleString('th-TH')} ชิ้น = ${money(revenue)} | กำไร ${money(revenue)} − ${money(grand)} = ${money(profit)}`;
+}
+let saveTimer;
+function snapshot(){
+ return {
+  ingredients:[...document.querySelectorAll('.ingredient')].map(r=>[r.children[0].value,r.children[1].value,r.children[2].value,r.children[3].value,...[...r.querySelectorAll('.nutri')].map(x=>x.value)]),
+  packages:[...document.querySelectorAll('.pack')].map(r=>({name:r.children[0].value,buy:r.children[1].value,price:r.children[2].value,use:r.children[3].value,count:r.querySelector('.count').checked})),
+  yield:document.getElementById('yield').value,
+  sellPrice:document.getElementById('sellPrice').value,
+  autoYield:document.getElementById('autoYield').checked,
+  batchWeight:document.getElementById('batchWeight').value,
+  targetMargin:document.getElementById('targetMargin').value,
+  overheadElectric:document.getElementById('overheadElectric').value,
+  overheadWater:document.getElementById('overheadWater').value,
+  overheadTravel:document.getElementById('overheadTravel').value,
+  overheadLabor:document.getElementById('overheadLabor').value,
+  overheadOther:document.getElementById('overheadOther').value
+ };
+}
+function saveData(showMessage=false){
+ try{
+  localStorage.setItem('ingredientCostProfitNutritionV2',JSON.stringify(snapshot()));
+  const s=document.getElementById('saveStatus');
+  if(s) s.textContent=showMessage?'บันทึกข้อมูลเรียบร้อยแล้ว ✓':'บันทึกอัตโนมัติแล้ว ✓';
+ }catch(e){const s=document.getElementById('saveStatus');if(s)s.textContent='ไม่สามารถบันทึกในอุปกรณ์นี้ได้';}
+}
+function queueSave(){
+ clearTimeout(saveTimer);
+ const s=document.getElementById('saveStatus');if(s)s.textContent='กำลังบันทึก…';
+ saveTimer=setTimeout(()=>saveData(false),400);
+}
+function loadData(){
+ try{
+  const raw=localStorage.getItem('ingredientCostProfitNutritionV2');
+  if(!raw){document.getElementById('saveStatus').textContent='ยังไม่มีข้อมูลที่บันทึกไว้';return;}
+  const d=JSON.parse(raw);
+  document.getElementById('ingredients').innerHTML='';
+  document.getElementById('packages').innerHTML='';
+  (d.ingredients||[]).forEach(v=>addIngredient(v));
+  (d.packages||[]).forEach(v=>addPackage(v));
+  document.getElementById('yield').value=d.yield??74;
+  document.getElementById('sellPrice').value=d.sellPrice??20;
+  document.getElementById('autoYield').checked=!!d.autoYield;
+  document.getElementById('batchWeight').value=d.batchWeight??'';
+  document.getElementById('targetMargin').value=d.targetMargin??40;
+  ['overheadElectric','overheadWater','overheadTravel','overheadLabor','overheadOther'].forEach(id=>document.getElementById(id).value=d[id]??0);
+  calculate();
+  document.getElementById('saveStatus').textContent='เรียกข้อมูลที่บันทึกไว้แล้ว ✓';
+ }catch(e){document.getElementById('saveStatus').textContent='อ่านข้อมูลไม่สำเร็จ';}
+}
+
+function resetExample(){
+ document.getElementById('ingredients').innerHTML='';document.getElementById('packages').innerHTML='';
+ ingredientDefaults.forEach(addIngredient);packageDefaults.forEach(addPackage);
+ document.getElementById('yield').value=74;document.getElementById('sellPrice').value=20;document.getElementById('autoYield').checked=false;document.getElementById('batchWeight').value='';document.getElementById('targetMargin').value=40;
+ ['overheadElectric','overheadWater','overheadTravel','overheadLabor','overheadOther'].forEach(id=>document.getElementById(id).value=0);
+ calculate();queueSave();
+}
+function clearAll(){
+ document.getElementById('ingredients').innerHTML='';document.getElementById('packages').innerHTML='';
+ document.getElementById('yield').value=0;document.getElementById('sellPrice').value=0;document.getElementById('autoYield').checked=false;document.getElementById('batchWeight').value='';document.getElementById('targetMargin').value=40;
+ ['overheadElectric','overheadWater','overheadTravel','overheadLabor','overheadOther'].forEach(id=>document.getElementById(id).value=0);
+ calculate();queueSave();
+}
+
+const DB_KEY='ingredientCostIngredientLibraryV1';
+function getIngredientDB(){try{return JSON.parse(localStorage.getItem(DB_KEY)||'[]')}catch(e){return []}}
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderIngredientDB(){
+ const list=document.getElementById('dbList');if(!list)return;
+ const db=getIngredientDB();
+ list.innerHTML=db.length?db.map((v,i)=>`<div class="db-item"><span><strong>${escapeHTML(v.name)}</strong><br><small>${escapeHTML(v.unit)} • ${money(v.price)}/หน่วย</small></span><span class="db-actions"><button class="mini-btn" onclick="applyIngredientFromDB(${i})">เติมในแถวแรก</button><button class="mini-btn" onclick="deleteIngredientFromDB(${i})">ลบ</button></span></div>`).join(''):'<small class="note">ยังไม่มีวัตถุดิบในคลัง</small>';
+}
+function refreshDBSourceOptions(){
+ const select=document.getElementById('dbNutritionSource');if(!select)return;
+ const rows=[...document.querySelectorAll('.ingredient-block')];
+ const previous=select.value;
+ select.innerHTML=rows.map((row,i)=>`<option value="${i}">แถว ${i+1}: ${escapeHTML(row.querySelector('.ingredient input').value||'ยังไม่ตั้งชื่อ')}</option>`).join('')||'<option value="0">ไม่มีแถววัตถุดิบ</option>';
+ if(rows.length&&Number(previous)<rows.length)select.value=previous;
+}
+function saveIngredientToDB(){
+ const name=document.getElementById('dbName').value.trim();
+ const unit=document.getElementById('dbUnit').value.trim();
+ const price=Math.max(0,Number(document.getElementById('dbPrice').value)||0);
+ if(!name||!unit){alert('กรอกชื่อวัตถุดิบและหน่วยก่อนบันทึก');return}
+ const selected=Number(document.getElementById('dbNutritionSource').value)||0;
+ const sourceRow=document.querySelectorAll('.ingredient-block')[selected];
+ const nutrients=sourceRow?[...sourceRow.querySelectorAll('.nutri')].map(x=>Number(x.value)||0):Array(24).fill(0);
+ const db=getIngredientDB();const existing=db.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+ const item={name,unit,price,nutrients};
+ if(existing>=0)db[existing]=item;else db.push(item);
+ localStorage.setItem(DB_KEY,JSON.stringify(db));renderIngredientDB();
+}
+function applyIngredientFromDB(i){
+ const v=getIngredientDB()[i];if(!v)return;
+ let row=document.querySelector('.ingredient-block');
+ if(!row){addIngredient();row=document.querySelector('.ingredient-block')}
+ const inputs=row.querySelectorAll('.ingredient input');
+ inputs[0].value=v.name;inputs[2].value=v.unit;inputs[3].value=v.price;
+ row.querySelectorAll('.nutri').forEach((x,n)=>x.value=v.nutrients?.[n]??0);
+ calculate();queueSave();
+}
+function deleteIngredientFromDB(i){
+ const db=getIngredientDB();db.splice(i,1);localStorage.setItem(DB_KEY,JSON.stringify(db));renderIngredientDB();
+}
+function convertUnits(){
+ const value=Number(document.getElementById('convertValue').value)||0;
+ const from=document.getElementById('convertFrom').value,to=document.getElementById('convertTo').value;
+ const groups={mass:{kg:1000,g:1},volume:{l:1000,ml:1,tbsp:15,tsp:5}};
+ const groupOf=u=>Object.keys(groups).find(k=>u in groups[k]);
+ const a=groupOf(from),b=groupOf(to),result=document.getElementById('convertResult');
+ if(a!==b){result.textContent='แปลงข้ามชนิดไม่ได้';return}
+ result.textContent=(value*groups[a][from]/groups[b][to]).toLocaleString('th-TH',{maximumFractionDigits:4})+' '+to;
+}
+if(localStorage.getItem('ingredientCostProfitNutritionV2')) loadData(); else resetExample();
+
+const selectedSections = new Set();
+function toggleSection(number){
+  const n=String(number);
+  const panel=document.querySelector('.selectable-section[data-section="'+n+'"]');
+  const button=document.querySelector('.section-pick[data-pick="'+n+'"]');
+  if(!panel||!button)return;
+  if(selectedSections.has(n)){
+    selectedSections.delete(n);
+    panel.classList.remove('visible');
+    button.classList.remove('active');
+    button.setAttribute('aria-pressed','false');
+  }else{
+    selectedSections.add(n);
+    panel.classList.add('visible');
+    button.classList.add('active');
+    button.setAttribute('aria-pressed','true');
+  }
+}
+document.querySelectorAll('.section-pick').forEach(button=>{
+  button.addEventListener('click',()=>toggleSection(button.dataset.pick));
+});
+
+renderIngredientDB();refreshDBSourceOptions();convertUnits();
+</script>
+</body></html>
